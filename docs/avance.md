@@ -1,22 +1,77 @@
 # Avance del Proyecto - Jardín Maternal
 
+_Última actualización: 1 de diciembre de 2026_
+
 ## Estado actual
-Estamos desarrollando la aplicación SaaS multi-tenant para jardines maternales. Utilizamos **React + Vite** en el frontend y **Supabase** como backend (autenticación, base de datos y políticas de seguridad RLS).
 
-## Últimos trabajos realizados
-Durante esta sesión de trabajo nos enfocamos en verificar el estado de los usuarios y en corregir el sistema de mensajería in-app entre familias y docentes.
+Aplicación SaaS multi-tenant para jardines maternales. **React + Vite** en el frontend y **Supabase** como backend (autenticación, base de datos, RLS, Realtime y la función `admin-actions`).
 
-### 1. Revisión de Usuarios y Base de Datos
-* Se comprobó la estructura multitenant y los roles asignados: `superadmin`, `admin_jardin`, `docente` y `familia`.
-* Exploramos detalladamente la comunidad del jardín **"Pio pio"** y **"Luz de luces"**, identificando a los administradores, docentes, familias y niños asignados a cada sala (Maternal, Sala de 1, 2 y 3).
+* **Producción:** https://jardines-inky.vercel.app
+* **Repositorio:** https://github.com/brandon-campus/Jardines (rama `main`)
+* **Proyecto Supabase:** `Jardines` (`enghmaiixdtsjpmnyojk`)
+* **Roles:** `superadmin`, `admin_jardin` (directora), `docente` y `familia`
 
-### 2. Corrección del Sistema de Mensajería
-Se detectaron fallas de lógica y usabilidad en los mensajes entre docentes y padres que daban la impresión de que "el sistema no funcionaba". Se corrigieron de la siguiente manera:
+> **Pendiente de subir:** los cambios de la sección "Diciembre 2026" compilan y el build pasa, pero todavía no están commiteados ni probados en un celular.
 
-* **Asignación de destinatario (Familias):** Se corrigió `ParentMessagesTab.tsx` para que al enviar un mensaje, se asigne automáticamente como `destinatario_id` al docente de la sala del niño. Esto arregla el problema de las notificaciones perdidas en la base de datos.
-* **Hilos de conversación (Docentes):** Se reescribió por completo `TeacherMessagesTab.tsx`. Antes, los docentes no podían ver los mensajes que ellos mismos enviaban (por un filtro de la UI). Ahora, los mensajes se agrupan en hilos por cada niño/familia, permitiendo al docente ver la conversación completa (como en WhatsApp) y responder directamente.
-* **Rediseño del chat (Familias):** Se rediseñó `ParentMessagesTab.tsx` eliminando la caja estática superior de "Nuevo mensaje". Ahora, el chat ocupa toda la pantalla con la barra de texto y el botón de enviar fijados en la parte inferior (`sticky`), mejorando drásticamente la experiencia móvil.
+## Historial de cambios
 
-## Próximos pasos sugeridos (Para cuando retomes)
-* **Supabase Realtime:** Actualmente los mensajes requieren recargar la pestaña o la app para aparecer. Un buen próximo paso sería integrar `supabase.channel` en `AppContext.tsx` para que los mensajes aparezcan en pantalla de manera instantánea.
-* Continuar con los registros diarios, sección de videos u otras correcciones de UI según el `documentomaestro.md`.
+### Diciembre 2026 (sin commitear)
+
+* **Errores al crear usuarios:** en lugar de "Edge Function returned a non-2xx status code" se muestra el motivo real en castellano (correo repetido o inválido, sesión vencida, etc.). La lógica está en `src/lib/adminActions.ts`.
+* **Contraseña mínima:** el formulario exige 6 caracteres antes de enviar. Es la causa probable de las altas que fallaban (se intentó con "1994").
+* **Reemplazo de docente:** el cliente no podía completarlo porque fallaba el alta de la docente nueva. No requirió cambios propios.
+* **Cartel de notificaciones:** se cierra al tocar afuera, con la ✕ o con la campanita. Tocar una notificación la marca como leída y abre su sección.
+* **Botón "Salir":** en los paneles de directora y superadmin se reemplazó el emoji 🚪 (se veía como un cuadrado) por un ícono con texto.
+
+### Noviembre 2026 (commit `8b0e59c`)
+
+* **Campanita de notificaciones:** las notificaciones para otro usuario fallaban en silencio, porque `insert().select()` choca con RLS (cada usuario solo lee las propias). Se crean para mensajes en ambos sentidos, videos y reportes diarios. Las docentes dadas de baja ya no reciben avisos.
+* **Baja y reemplazo de docente:** al dar de baja se elige quién la reemplaza (docente nueva, una existente o nadie). La reemplazante recibe las salas, los niños y el historial de mensajes.
+* **Permisos de la directora (Supabase):** se agregó la política `Admin actualiza usuarios de su jardin` en `profiles`. Antes, las bajas y ediciones hechas por la directora no se guardaban, aunque la app mostraba éxito.
+* **Acceso del cliente:** se restableció la contraseña de la cuenta superadmin de Jorge Santos.
+
+### Octubre 2026
+
+* Notificaciones del navegador (`usePushNotifications`).
+* Las cuentas dadas de baja no pueden entrar. Dar de baja a una familia desactiva también a su hijo/a, y reactivarla lo reactiva.
+* La docente debe elegir una sala específica al publicar un video.
+* Se quitaron los contadores del encabezado de la docente.
+
+### Septiembre 2026
+
+* **Registro diario:** mamadera (hora y ml de cada toma, con total) y "cómo lo hizo" para pis y popó (solo/a, con ayuda, en pañal). Se ve también en los historiales y en la vista de la familia, junto con la foto del día.
+* **Avisos:** se agregaron notificaciones a docentes por mensajes de familias y a familias por videos nuevos.
+* **Salas:** la docente ve solo los niños y videos de sus salas.
+* **Panel de la directora:** opción "Mostrar dados de baja".
+* Avatares infantiles según sala y sexo.
+
+### Agosto 2026
+
+* **Mensajería:** hilos por niño para la docente, chat a pantalla completa para la familia y destinatario asignado automáticamente.
+* **Tiempo real:** mensajes y notificaciones llegan sin recargar.
+* **Panel de la directora:** foto de usuario, edición de docentes y salas, alta y baja de niños.
+* **Historial de la docente:** filtrado por sus salas.
+
+## Pendientes
+
+### Para cerrar lo actual
+1. Commitear y subir los cambios de diciembre.
+2. Probar en producción con usuarios de prueba de un mismo jardín:
+   * Alta de docente y de familia, con contraseña de 6 caracteres o más.
+   * Reemplazo de docente: la nueva ve las salas, niños y mensajes, y la anterior no puede entrar.
+   * Campanita: mensajes en ambos sentidos y video nuevo, sin recargar.
+   * Cierre del cartel de notificaciones en un celular.
+3. Confirmar que el superadmin (Jorge Santos) pudo ingresar con la contraseña nueva.
+
+### Limitaciones conocidas
+* No hay pantalla para cambiar ni recuperar la contraseña.
+* Al editar un usuario no se puede cambiar el correo ni la contraseña (requiere una acción nueva en `admin-actions`).
+* El login muestra "Usuario o contraseña incorrectos" ante cualquier error.
+* La edición de familias y la configuración del jardín figuran como "disponible pronto".
+* Las notificaciones del sistema solo funcionan con la app abierta y no aparecen en Chrome para Android (la campanita sí). Recibir avisos con la app cerrada requiere Web Push y un service worker.
+
+## Notas técnicas
+
+* **Los archivos `.sql` del repo no reflejan la base real:** por ejemplo, no incluyen la columna `profiles.activo` ni la política nueva. Conviene consultar la base antes de asumir el esquema.
+* **El proyecto de Supabase puede hibernar:** en ese estado las consultas fallan con error de autenticación de Postgres hasta que despierta.
+* **Alcance original:** ver `docs/documentomaestro.md`.

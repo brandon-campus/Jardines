@@ -46,6 +46,11 @@ export function ParentPage() {
             reportTime={todayRecord?.hora}
             reportMaestro={todayRecord?.maestro}
             animoEmoji={animoEmoji(todayRecord?.estado_animo ?? null)}
+            onNotificationSelect={tipo => {
+              if (tipo === 'mensaje') setActiveTab('mensajes');
+              else if (tipo === 'video') setActiveTab('videos');
+              else if (tipo === 'registro') setActiveTab('hoy');
+            }}
           />
           <div className="flex-1 md:p-6 max-w-5xl mx-auto w-full">
             {renderTab()}

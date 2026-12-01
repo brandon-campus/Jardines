@@ -1,22 +1,97 @@
 import { useNavigate } from 'react-router-dom';
 import { Settings, LogOut, Bell } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import type { Notificacion } from '../../types';
+
+interface NotificationsPanelProps {
+  accent: 'naranja' | 'violeta';
+  onClose: () => void;
+  onSelect?: (tipo: Notificacion['tipo']) => void;
+}
+
+function NotificationsPanel({ accent, onClose, onSelect }: NotificationsPanelProps) {
+  const { state, markNotificacionesRead } = useApp();
+  const unreadNotifs = state.notificaciones.filter(n => !n.leida);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const handleSelect = (n: Notificacion) => {
+    if (!n.leida) markNotificacionesRead([n.id]);
+    onClose();
+    onSelect?.(n.tipo);
+  };
+
+  return (
+    <>
+      {/* Fondo transparente: tocar fuera del panel lo cierra */}
+      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
+      <div className="fixed top-16 right-4 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-slide-up">
+        <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center gap-2">
+          <h3 className="font-bold text-gray-800 text-sm">Notificaciones</h3>
+          <div className="flex items-center gap-3">
+            {unreadNotifs.length > 0 && (
+              <button
+                onClick={() => markNotificacionesRead(unreadNotifs.map(n => n.id))}
+                className={`text-xs font-bold hover:underline ${accent === 'naranja' ? 'text-naranja' : 'text-violeta'}`}
+              >
+                Marcar leídas
+              </button>
+            )}
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 font-bold" aria-label="Cerrar notificaciones">
+              ✕
+            </button>
+          </div>
+        </div>
+        <div className="max-h-64 overflow-y-auto">
+          {state.notificaciones.length === 0 ? (
+            <p className="text-center text-xs text-gray-400 py-6">No hay notificaciones</p>
+          ) : (
+            state.notificaciones.slice(0, 10).map(n => (
+              <button
+                key={n.id}
+                onClick={() => handleSelect(n)}
+                className={`w-full text-left px-4 py-3 border-b border-gray-50 flex gap-3 hover:bg-gray-50 transition-colors ${
+                  n.leida ? 'opacity-60' : accent === 'naranja' ? 'bg-naranja-50/30' : 'bg-violeta-50/30'
+                }`}
+              >
+                <div className="text-xl mt-0.5">
+                  {n.tipo === 'registro' ? '📝' : n.tipo === 'mensaje' ? '💬' : n.tipo === 'video' ? '🎬' : '🔔'}
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-800 leading-tight">{n.titulo}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{n.mensaje}</p>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
 
 interface TeacherHeaderProps {
   title?: string;
   subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
+  onNotificationSelect?: (tipo: Notificacion['tipo']) => void;
 }
 
-export function TeacherHeader({ title, subtitle, showBack, onBack }: TeacherHeaderProps) {
-  const { state, logout, markNotificacionesRead } = useApp();
+export function TeacherHeader({ title, subtitle, showBack, onBack, onNotificationSelect }: TeacherHeaderProps) {
+  const { state, logout } = useApp();
   const navigate = useNavigate();
   const { jardin, user } = state;
 
   const [showNotifs, setShowNotifs] = useState(false);
   const unreadNotifs = state.notificaciones.filter(n => !n.leida);
+
+  const closeNotifs = useCallback(() => setShowNotifs(false), []);
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
@@ -86,36 +161,7 @@ export function TeacherHeader({ title, subtitle, showBack, onBack }: TeacherHead
       </div>
 
       {showNotifs && (
-        <div className="absolute top-16 right-4 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-slide-up">
-          <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center">
-            <h3 className="font-bold text-gray-800 text-sm">Notificaciones</h3>
-            {unreadNotifs.length > 0 && (
-              <button 
-                onClick={() => markNotificacionesRead(unreadNotifs.map(n => n.id))}
-                className="text-xs text-naranja font-bold hover:underline"
-              >
-                Marcar leídas
-              </button>
-            )}
-          </div>
-          <div className="max-h-64 overflow-y-auto">
-            {state.notificaciones.length === 0 ? (
-              <p className="text-center text-xs text-gray-400 py-6">No hay notificaciones</p>
-            ) : (
-              state.notificaciones.slice(0, 10).map(n => (
-                <div key={n.id} className={`px-4 py-3 border-b border-gray-50 flex gap-3 ${n.leida ? 'opacity-60' : 'bg-naranja-50/30'}`}>
-                  <div className="text-xl mt-0.5">
-                    {n.tipo === 'registro' ? '📝' : n.tipo === 'mensaje' ? '💬' : n.tipo === 'video' ? '🎬' : '🔔'}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-gray-800 leading-tight">{n.titulo}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{n.mensaje}</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <NotificationsPanel accent="naranja" onClose={closeNotifs} onSelect={onNotificationSelect} />
       )}
 
       {/* Welcome */}
@@ -138,17 +184,19 @@ interface ParentHeaderProps {
   reportTime?: string;
   reportMaestro?: string;
   animoEmoji?: string;
+  onNotificationSelect?: (tipo: Notificacion['tipo']) => void;
 }
 
 export function ParentHeader({
   kidName, kidAvatar, sala, alergias,
-  hasTodayReport, reportTime, reportMaestro, animoEmoji,
+  hasTodayReport, reportTime, reportMaestro, animoEmoji, onNotificationSelect,
 }: ParentHeaderProps) {
-  const { state, logout, markNotificacionesRead } = useApp();
+  const { state, logout } = useApp();
   const navigate = useNavigate();
   const { jardin, user } = state;
   const [showNotifs, setShowNotifs] = useState(false);
   const unreadNotifs = state.notificaciones.filter(n => !n.leida);
+  const closeNotifs = useCallback(() => setShowNotifs(false), []);
 
   return (
     <div className="bg-gradient-to-br from-violeta to-violeta-light px-4 pt-4 pb-5 rounded-b-3xl md:rounded-none shadow-[0_8px_24px_rgba(124,58,237,0.30)] md:shadow-md">
@@ -212,36 +260,7 @@ export function ParentHeader({
       </div>
 
       {showNotifs && (
-        <div className="absolute top-16 right-4 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden animate-slide-up">
-          <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center">
-            <h3 className="font-bold text-gray-800 text-sm">Notificaciones</h3>
-            {unreadNotifs.length > 0 && (
-              <button 
-                onClick={() => state.notificaciones.forEach(n => !n.leida && markNotificacionesRead([n.id]))}
-                className="text-xs text-violeta font-bold hover:underline"
-              >
-                Marcar leídas
-              </button>
-            )}
-          </div>
-          <div className="max-h-64 overflow-y-auto">
-            {state.notificaciones.length === 0 ? (
-              <p className="text-center text-xs text-gray-400 py-6">No hay notificaciones</p>
-            ) : (
-              state.notificaciones.slice(0, 10).map(n => (
-                <div key={n.id} className={`px-4 py-3 border-b border-gray-50 flex gap-3 ${n.leida ? 'opacity-60' : 'bg-violeta-50/30'}`}>
-                  <div className="text-xl mt-0.5">
-                    {n.tipo === 'registro' ? '📝' : n.tipo === 'mensaje' ? '💬' : n.tipo === 'video' ? '🎬' : '🔔'}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-gray-800 leading-tight">{n.titulo}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{n.mensaje}</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <NotificationsPanel accent="violeta" onClose={closeNotifs} onSelect={onNotificationSelect} />
       )}
 
       {/* Report banner */}

@@ -31,7 +31,12 @@ export function TeacherPage() {
         <Sidebar role="docente" activeTab={activeTab} onTabChange={setActiveTab} />
         
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative">
-          <TeacherHeader />
+          <TeacherHeader
+            onNotificationSelect={tipo => {
+              if (tipo === 'mensaje') setActiveTab('mensajes');
+              else if (tipo === 'video') setActiveTab('videos');
+            }}
+          />
           <div className="flex-1 md:p-6 max-w-5xl mx-auto w-full">
             {renderTab()}
           </div>

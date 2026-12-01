@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
+import { invokeAdminAction, MIN_PASSWORD_LENGTH } from '../lib/adminActions';
 import { Usuario, Nino, SALAS } from '../types';
 import { Input, Select } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
@@ -141,6 +143,10 @@ export function AdminPage() {
         }
       } else {
         // Creating new user
+        if (formData.password.length < MIN_PASSWORD_LENGTH) {
+          throw new Error(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
+        }
+
         let finalNombre = formData.nombre.trim();
         if (userRole === 'familia' && !finalNombre.toLowerCase().startsWith('familia')) {
           finalNombre = 'Familia ' + finalNombre;
@@ -154,23 +160,14 @@ export function AdminPage() {
           if (url) userAvatarUrl = url;
         }
 
-        const payload = {
-          action: 'create-user',
-          payload: {
-            ...formData,
-            nombre: finalNombre,
-            rol: userRole,
-            jardin_id: state.user?.jardin_id,
-            avatar_url: userAvatarUrl
-          }
-        };
-
-        const { data, error } = await supabase.functions.invoke('admin-actions', {
-          body: payload
+        const data = await invokeAdminAction('create-user', {
+          ...formData,
+          email: formData.email.trim(),
+          nombre: finalNombre,
+          rol: userRole,
+          jardin_id: state.user?.jardin_id,
+          avatar_url: userAvatarUrl
         });
-
-        if (error) throw error;
-        if (data.error) throw new Error(data.error);
 
         if (replacingDocente) {
           // create-user no corta si fallan las salas: confirmarlas antes de quitárselas a la anterior
@@ -408,7 +405,7 @@ try {
              </div>
           </div>
           <button onClick={logout} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-red-500 font-bold hover:bg-red-50 rounded-xl transition-colors border border-transparent hover:border-red-100">
-            <span className="text-lg">🚪</span> Salir
+            <LogOut size={18} /> Salir
           </button>
         </div>
       </aside>
@@ -425,7 +422,9 @@ try {
             )}
             <h1 className="font-black text-gray-800 text-lg truncate">{state.jardin.nombre}</h1>
           </div>
-          <button onClick={logout} className="text-2xl opacity-70 hover:opacity-100">🚪</button>
+          <button onClick={logout} className="flex items-center gap-1.5 px-3 py-2 text-red-500 font-bold text-sm bg-red-50 border border-red-100 rounded-xl hover:bg-red-100 transition-colors">
+            <LogOut size={16} /> Salir
+          </button>
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 md:p-8">
@@ -815,9 +814,10 @@ className={`transition-colors p-2 border rounded-lg shadow-sm font-bold text-xs 
                 label={editingUser ? "Nueva Contraseña (Opcional)" : "Contraseña Temporal"}
                 type="text" 
                 required={!editingUser}
+                minLength={editingUser ? undefined : MIN_PASSWORD_LENGTH}
                 value={formData.password}
                 onChange={e => setFormData({...formData, password: e.target.value})}
-                placeholder="min. 6 caracteres" 
+                placeholder={`mín. ${MIN_PASSWORD_LENGTH} caracteres`}
               />
 
               {editingUser && (
