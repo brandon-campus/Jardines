@@ -7,7 +7,7 @@ import type { Notificacion } from '../../types';
 interface NotificationsPanelProps {
   accent: 'naranja' | 'violeta';
   onClose: () => void;
-  onSelect?: (tipo: Notificacion['tipo']) => void;
+  onSelect?: (n: Notificacion) => void;
 }
 
 function NotificationsPanel({ accent, onClose, onSelect }: NotificationsPanelProps) {
@@ -23,7 +23,7 @@ function NotificationsPanel({ accent, onClose, onSelect }: NotificationsPanelPro
   const handleSelect = (n: Notificacion) => {
     if (!n.leida) markNotificacionesRead([n.id]);
     onClose();
-    onSelect?.(n.tipo);
+    onSelect?.(n);
   };
 
   return (
@@ -80,7 +80,7 @@ interface TeacherHeaderProps {
   subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
-  onNotificationSelect?: (tipo: Notificacion['tipo']) => void;
+  onNotificationSelect?: (n: Notificacion) => void;
 }
 
 export function TeacherHeader({ title, subtitle, showBack, onBack, onNotificationSelect }: TeacherHeaderProps) {
@@ -184,7 +184,7 @@ interface ParentHeaderProps {
   reportTime?: string;
   reportMaestro?: string;
   animoEmoji?: string;
-  onNotificationSelect?: (tipo: Notificacion['tipo']) => void;
+  onNotificationSelect?: (n: Notificacion) => void;
 }
 
 export function ParentHeader({

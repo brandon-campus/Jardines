@@ -378,7 +378,9 @@ supabase.from('docente_sala').select('*'),
       dispatch({ type: 'ADD_MESSAGE', payload: data });
       
       const isFamilySender = state.user?.rol === 'familia';
-      
+      const texto = data.contenido.length > 80 ? `${data.contenido.slice(0, 80)}…` : data.contenido;
+      const kid = state.kids.find(k => k.id === data.nino_id);
+
       if (isFamilySender) {
         // Notificar a todas las docentes activas de la sala de este mensaje
         const docentesActivas = new Set(state.docentes.filter(d => d.activo !== false).map(d => d.id));
@@ -391,8 +393,10 @@ supabase.from('docente_sala').select('*'),
         await crearNotificaciones(Array.from(docentesSala).map(docenteId => ({
           jardin_id: state.user?.jardin_id,
           usuario_id: docenteId,
-          titulo: 'Nuevo mensaje de familia',
-          mensaje: `Tienes un nuevo mensaje de ${data.remitente_nombre}.`,
+          titulo: kid
+            ? `Mensaje de la familia de ${kid.nombre} ${kid.apellido}`.trim()
+            : `Mensaje de ${data.remitente_nombre}`,
+          mensaje: `${data.remitente_nombre}: "${texto}"`,
           tipo: 'mensaje',
           referencia_id: data.id
         })));
@@ -401,14 +405,14 @@ supabase.from('docente_sala').select('*'),
         await crearNotificaciones([{
           jardin_id: state.user?.jardin_id,
           usuario_id: data.destinatario_id,
-          titulo: 'Nuevo mensaje',
-          mensaje: `Tienes un nuevo mensaje de ${data.remitente_nombre}.`,
+          titulo: `Mensaje de ${data.remitente_nombre}`,
+          mensaje: `"${texto}"`,
           tipo: 'mensaje',
           referencia_id: data.id
         }]);
       }
     }
-  }, [state.user, state.docenteSalas, state.docentes]);
+  }, [state.user, state.docenteSalas, state.docentes, state.kids]);
 
   const markMessagesRead = useCallback(async (ids: string[]) => {
     await supabase.from('mensajes').update({ leido: true }).in('id', ids);

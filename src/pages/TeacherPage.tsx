@@ -14,13 +14,16 @@ type Tab = 'hoy' | 'historial' | 'ninos' | 'mensajes' | 'videos';
 
 export function TeacherPage() {
   const [activeTab, setActiveTab] = useState<Tab>('hoy');
+  const { state } = useApp();
+  // Conversación a abrir al tocar la notificación de un mensaje
+  const [openNinoId, setOpenNinoId] = useState<string | null>(null);
 
   const renderTab = () => {
     switch (activeTab) {
       case 'hoy':       return <TodayTab />;
       case 'historial': return <HistoryTab />;
       case 'ninos':     return <ChildrenTab />;
-      case 'mensajes':  return <MessagesTab />;
+      case 'mensajes':  return <MessagesTab openNinoId={openNinoId} />;
       case 'videos':    return <VideosTab />;
     }
   };
@@ -32,9 +35,12 @@ export function TeacherPage() {
         
         <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto relative">
           <TeacherHeader
-            onNotificationSelect={tipo => {
-              if (tipo === 'mensaje') setActiveTab('mensajes');
-              else if (tipo === 'video') setActiveTab('videos');
+            onNotificationSelect={n => {
+              if (n.tipo === 'mensaje') {
+                const msg = state.messages.find(m => m.id === n.referencia_id);
+                setOpenNinoId(msg?.nino_id ?? null);
+                setActiveTab('mensajes');
+              } else if (n.tipo === 'video') setActiveTab('videos');
             }}
           />
           <div className="flex-1 md:p-6 max-w-5xl mx-auto w-full">

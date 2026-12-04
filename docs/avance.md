@@ -21,6 +21,7 @@ Aplicación SaaS multi-tenant para jardines maternales. **React + Vite** en el f
 * **Contraseña mínima:** el formulario exige 6 caracteres antes de enviar. Es la causa probable de las altas que fallaban (se intentó con "1994").
 * **Reemplazo de docente:** el cliente no podía completarlo porque fallaba el alta de la docente nueva. No requirió cambios propios.
 * **Cartel de notificaciones:** se cierra al tocar afuera, con la ✕ o con la campanita. Tocar una notificación la marca como leída y abre su sección.
+* **Mensajes de familias a la docente:** el aviso dice de qué familia es ("Mensaje de la familia de Hugo Pintos") y muestra el comienzo del texto. Tocarlo abre esa conversación. La lista muestra todas las familias de las salas de la docente (también las que no escribieron), ordenadas por el último mensaje, con un contador rojo de mensajes nuevos y hace cuánto llegó el último ("Hace 5 min", "Ayer 19:30"). El contador se borra recién al abrir esa conversación (antes se marcaban todos como leídos al entrar a la pestaña), y en ese momento también se marcan como leídos los avisos de la campanita de esa conversación. La docente también puede escribirle primero a una familia que todavía no le escribió.
 * **Botón "Salir":** en los paneles de directora y superadmin se reemplazó el emoji 🚪 (se veía como un cuadrado) por un ícono con texto.
 
 ### Noviembre 2026 (commit `8b0e59c`)
