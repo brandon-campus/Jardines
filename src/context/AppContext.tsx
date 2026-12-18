@@ -169,6 +169,16 @@ async function crearNotificaciones(notifs: Omit<Notificacion, 'id' | 'leida' | '
   if (error) console.error('Error creando notificaciones:', error);
 }
 
+export const MSG_JARDIN_INACTIVO = '⛔ El jardín se encuentra inactivo. Contactá al administrador de la plataforma.';
+
+// true si el usuario pertenece a un jardín dado de baja por el superadmin.
+async function jardinInactivo(rol: string, jardinId: string | null | undefined): Promise<boolean> {
+  if (rol === 'superadmin' || !jardinId) return false;
+  const { data } = await supabase.from('jardines').select('activo').eq('id', jardinId).maybeSingle();
+  // Sin fila visible (RLS lo oculta) también se trata como bloqueado.
+  return !data || data.activo === false;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const { requestPermission, sendNotification } = usePushNotifications();
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -260,6 +270,29 @@ supabase.from('docente_sala').select('*'),
     };
   }, [state.user, sendNotification]);
 
+  // Expulsar a usuarios ya logueados si el jardín se desactiva mientras usan la app
+  useEffect(() => {
+    const user = state.user;
+    if (!user || user.rol === 'superadmin' || !user.jardin_id) return;
+
+    const verificar = async () => {
+      if (await jardinInactivo(user.rol, user.jardin_id)) {
+        await supabase.auth.signOut();
+        dispatch({ type: 'LOGOUT' });
+        dispatch({ type: 'SHOW_TOAST', payload: { msg: MSG_JARDIN_INACTIVO, type: 'err' } });
+        setTimeout(() => dispatch({ type: 'HIDE_TOAST' }), 6000);
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') verificar(); };
+
+    document.addEventListener('visibilitychange', onVisible);
+    const interval = setInterval(verificar, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(interval);
+    };
+  }, [state.user]);
+
   const loadUserProfile = async (userId: string, email: string) => {
     const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
     if (data && !error) {
@@ -269,6 +302,14 @@ supabase.from('docente_sala').select('*'),
         dispatch({ type: 'LOGOUT' });
         dispatch({ type: 'SHOW_TOAST', payload: { msg: '⛔ Tu cuenta fue desactivada. Contactá al jardín.', type: 'err' } });
         setTimeout(() => dispatch({ type: 'HIDE_TOAST' }), 5000);
+        return;
+      }
+      // Bloquear acceso si el superadmin desactivó el jardín
+      if (await jardinInactivo(data.rol, data.jardin_id)) {
+        await supabase.auth.signOut();
+        dispatch({ type: 'LOGOUT' });
+        dispatch({ type: 'SHOW_TOAST', payload: { msg: MSG_JARDIN_INACTIVO, type: 'err' } });
+        setTimeout(() => dispatch({ type: 'HIDE_TOAST' }), 6000);
         return;
       }
       const user: Usuario = {
@@ -303,6 +344,16 @@ supabase.from('docente_sala').select('*'),
     if (!profile) {
       await supabase.auth.signOut();
       return null;
+    }
+
+    if (profile.activo === false) {
+      await supabase.auth.signOut();
+      throw new Error('⛔ Tu cuenta fue desactivada. Contactá al jardín.');
+    }
+
+    if (await jardinInactivo(profile.rol, profile.jardin_id)) {
+      await supabase.auth.signOut();
+      throw new Error(MSG_JARDIN_INACTIVO);
     }
 
     return {

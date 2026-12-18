@@ -34,7 +34,14 @@ export function LoginPage() {
     if (!email || !password) { setError('Completá los campos'); return; }
     setLoading(true);
     
-    const user = await login(email, password);
+    let user;
+    try {
+      user = await login(email, password);
+    } catch (err: any) {
+      setLoading(false);
+      setError(err.message || 'No se pudo ingresar');
+      return;
+    }
     setLoading(false);
     if (!user) {
       setError('Usuario o contraseña incorrectos 😕');
